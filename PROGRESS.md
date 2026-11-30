@@ -7,29 +7,47 @@
 > **Stats to capture per task:** model, parent/child agent id, tokens in/out, cache hit,
 > wall-clock duration, tool calls, outcome.
 
-## Status: 🟡 in progress — scaffolding + architecture done, core modules next
+## Status: 🟢 COMPLETE — v1 built, tested, committed, pushed to GitHub
 
-## How to resume
+> **Delivered (commit `be6e3a8` on `main`):** full isometric plotter in Expo + react-native-svg.
+> 12/12 jest tests pass · `tsc --noEmit` clean · web bundle compiles (386 modules).
+> Repo: https://github.com/robdabell/isometric-fun (public).
 
-1. Read this file top-to-bottom. The "Next actions" list is the authoritative TODO.
-2. Repo is already scaffolded (Expo SDK 58, TS) in the project folder; git repo initialized
-   with `origin` → `https://github.com/robdabell/isometric-fun.git` (repo exists, empty).
-3. Key files already written: `ARCHITECTURE.md`, `adr/0001..0005`, this file.
-4. Fastest verification: `npm run web` (runs on browser, no simulator needed).
+## How to resume (v2 / follow-ups)
 
-## Next actions (in order)
+1. Read this file top-to-bottom. v1 is complete — see "What was built" + "Ideas for v2".
+2. Run: `npm install && npx expo start --web --port 8099` → open http://localhost:8099.
+3. Test: `npx jest` · Type-check: `npx tsc --noEmit`.
+4. Commit + push to `origin` → `https://github.com/robdabell/isometric-fun.git`.
 
-- [ ] `npm install react-native-svg`
-- [ ] `src/plot/isometric.ts` — project/rotate (pure, unit-testable)
-- [ ] `src/formulas.ts` — presets incl. sine wave
-- [ ] `src/plot/sampler.ts` — N×N grid → quads with depth
-- [ ] `src/plot/useAnimationClock.ts` — rAF clock
-- [ ] `src/plot/PlotSurface.tsx` — SVG render (depth-sorted quads + wireframe)
-- [ ] `src/plot/Controls.tsx` — preset / play-pause / speed / resolution
-- [ ] `App.tsx` — wire it all up
-- [ ] `__tests__/` — projection + sampler + formula tests (jest-expo)
-- [ ] Verify: `npx tsc --noEmit`, `npx expo web` (manual), jest green
-- [ ] Commit + push to `robdabell/isometric-fun`
+## What was built (v1, commit `be6e3a8`)
+
+| File | Purpose |
+|------|---------|
+| `src/plot/isometric.ts` | Pure 2:1 isometric projection: `project`, `rotateAroundZ`, `depthKey` |
+| `src/formulas.ts` | 6 presets (sine, ripple, saddle, Phillips, gaussian bumps, spiral) + params |
+| `src/plot/sampler.ts` | N×N grid → depth-sorted quads + projected points |
+| `src/plot/useAnimationClock.ts` | rAF clock: play/pause/speed/reset, clamped dt |
+| `src/plot/PlotSurface.tsx` | SVG renderer, height-based HSL shading |
+| `src/plot/Controls.tsx` | Preset chips, play/pause, speed, resolution, amplitude/frequency, wireframe |
+| `App.tsx` | Wires clock + sampler + renderer + controls |
+| `__tests__/` | 12 jest tests across projection, sampler, formulas |
+
+## Next actions (v1 — all done ✅)
+
+- [x] `react-native-svg` + `react-dom`/`react-native-web` + `jest-expo` installed
+- [x] All core modules + `App.tsx` written
+- [x] 12/12 tests pass, `tsc` clean, web bundle compiles
+- [x] Committed + pushed to `robdabell/isometric-fun` (branch `main`)
+
+## Ideas for v2 (not started)
+
+- [ ] 3D orbit (rotate the camera, not the surface) via `rotateAroundZ`
+- [ ] Safe expression compiler (ADR-003) so users can type `z = sin(2x+t)*cos(y)`
+- [ ] Export a frame as PNG / save an animation as Lottie
+- [ ] Touch/pan + pinch-zoom gestures
+- [ ] Depth-based fog / ambient occlusion for more depth cue
+- [ ] E2E smoke test (detox or playwright for web)
 
 ## How to collect stats (works after restart)
 
@@ -60,7 +78,7 @@ ORDER BY id;
 | 7 | **qwen3.8-27b** | 3 | 101,690 | 9,307 | 8,383 | 2,258.8 s | 627.3 s | ✅ git + docs |
 | 9 | **qwen3.8-27b** | 17 | 540,758 | 9,142 | 2,818 | 3,333.4 s | 163.0 s | ✅ docs + stats |
 
-**Session totals (22 requests):** in 817,500 · out 23,140 · reasoning 15,370 · 6,502 s · avg TTFT 207.7 s.
+**Session totals (final, 65 requests):** in 2,801,531 · out 44,551 · reasoning 19,990 · 15,149 s (~4.2 h) · avg TTFT 179.1 s.
 
 > **Note:** no child agents spawned yet. When a `task` tool spawns a subagent, its requests
 > will appear with `parent_tool_call_id` set — log them in the table below.
