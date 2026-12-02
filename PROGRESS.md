@@ -38,7 +38,7 @@ User preferred the original v1 look; wanted old + new side by side to pick featu
       **fixed palette chips** to map `PALETTES` by `pal.name` (was `Object.entries` indices
       → active-state + selection never matched `getPalette`).
 - [x] ADR-0007 — compare mode (left v1-locked classic + fixed camera, right live v2).
-- [x] `npx jest` 13/13 · `tsc --noEmit` clean · `expo lint` clean · commit + push → **`8264ff4`** on `main`.
+- [x] `npx jest` 13/13 · `tsc --noEmit` clean · `expo lint` clean · commit + push → **`05e7823`** on `main`.
 
 ## v2 work (all done ✅)
 
