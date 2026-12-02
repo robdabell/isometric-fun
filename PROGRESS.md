@@ -39,7 +39,7 @@
 - [x] `__tests__/isometric.test.ts` + `sampler.test.ts` updated for the new camera model
       (isometric span constants, camera-aware depth ordering, top-view degeneracy).
 - [x] ADR-0006 — rotatable camera + fill/x-ray modes (supersedes ADR-0002/0005 deferrals).
-- [x] `npx jest` 13/13 · `tsc --noEmit` clean · `expo lint` clean · commit + push.
+- [x] `npx jest` 13/13 · `tsc --noEmit` clean · `expo lint` clean · commit + push → **`e80072a`** on `main`.
 
 ## What was built (v1, commit `be6e3a8`)
 
