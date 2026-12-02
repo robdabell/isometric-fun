@@ -23,7 +23,9 @@ export function useAnimationClock(initialSpeed = 1): AnimationClock {
   const [speed, setSpeed] = useState(initialSpeed);
   const lastRef = useRef(0);
   const speedRef = useRef(speed);
-  speedRef.current = speed;
+  useEffect(() => {
+    speedRef.current = speed;
+  }, [speed]);
 
   useEffect(() => {
     if (!playing) return;

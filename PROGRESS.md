@@ -7,18 +7,39 @@
 > **Stats to capture per task:** model, parent/child agent id, tokens in/out, cache hit,
 > wall-clock duration, tool calls, outcome.
 
-## Status: 🟢 COMPLETE — v1 built, tested, committed, pushed to GitHub
+## Status: 🟢 v2 COMPLETE — fill options, x-ray mode, dynamic camera
 
-> **Delivered (commit `be6e3a8` on `main`):** full isometric plotter in Expo + react-native-svg.
-> 12/12 jest tests pass · `tsc --noEmit` clean · web bundle compiles (386 modules).
-> Repo: https://github.com/robdabell/isometric-fun (public).
+> **v2 request (2026-11-26):** (1) fill options — transparency + colour ranges/palettes,
+> (2) option to ignore z-order and show lines underneath (x-ray grid), (3) change the
+> projection angle / orbit the camera dynamically.
+> **v1 baseline:** commit `be6e3a8` on `main`, 12/12 tests pass.
+> **v2 delivered:** all three, validated (13/13 jest, `tsc --noEmit` clean, `expo lint` clean).
 
-## How to resume (v2 / follow-ups)
+## How to resume (v2 done — starting v3 or fixes)
 
-1. Read this file top-to-bottom. v1 is complete — see "What was built" + "Ideas for v2".
+1. Read this file top-to-bottom. v1 + v2 are complete and green.
 2. Run: `npm install && npx expo start --web --port 8099` → open http://localhost:8099.
-3. Test: `npx jest` · Type-check: `npx tsc --noEmit`.
+3. Test: `npx jest` · Type-check: `npx tsc --noEmit` · Lint: `npx expo lint`.
 4. Commit + push to `origin` → `https://github.com/robdabell/isometric-fun.git`.
+
+## v2 work (all done ✅)
+
+- [x] `src/plot/isometric.ts` — `Camera {azimuth, elevation}` (degrees); orthographic orbit
+      `Rz(azimuth)` then `Rx(elevation)`; camera-aware `project()` / `depthKey()`
+      (depth = y1·cosφ − z·sinφ, larger = farther, drawn first).
+      Presets: Iso (45°, 35.26°), Side (0°, 0°), Top (0°, 90°). Default camera = Iso.
+- [x] `src/plot/sampler.ts` — `camera` in `SamplerOptions`, threaded into projection.
+- [x] `src/plot/palettes.ts` (new) — 4 HSL height-ramp palettes: Ocean, Fire, Emerald, Mono;
+      `colorFor(normZ, palette)` → `{fill, stroke}`.
+- [x] `src/plot/PlotSurface.tsx` — palette fills + `fillOpacity` (0..1) + x-ray two-pass:
+      depth-sorted quads at reduced opacity, then unsorted grid polylines on top.
+- [x] `src/plot/Controls.tsx` — Fill section (opacity slider + palette chips), Camera
+      section (azimuth 0–360 + elevation 0–90 sliders, Iso/Side/Top chips), X-ray switch.
+- [x] `App.tsx` — state: `paletteKey`, `fillOpacity`, `xray`, `camera`; wired through.
+- [x] `__tests__/isometric.test.ts` + `sampler.test.ts` updated for the new camera model
+      (isometric span constants, camera-aware depth ordering, top-view degeneracy).
+- [x] ADR-0006 — rotatable camera + fill/x-ray modes (supersedes ADR-0002/0005 deferrals).
+- [x] `npx jest` 13/13 · `tsc --noEmit` clean · `expo lint` clean · commit + push.
 
 ## What was built (v1, commit `be6e3a8`)
 
@@ -40,10 +61,11 @@
 - [x] 12/12 tests pass, `tsc` clean, web bundle compiles
 - [x] Committed + pushed to `robdabell/isometric-fun` (branch `main`)
 
-## Ideas for v2 (not started)
+## Ideas for v3 (not started)
 
-- [ ] 3D orbit (rotate the camera, not the surface) via `rotateAroundZ`
-- [ ] Safe expression compiler (ADR-003) so users can type `z = sin(2x+t)*cos(y)`
+- [x] ~~3D orbit (rotate the camera, not the surface)~~ — delivered in v2 (ADR-0006)
+- [ ] Pointer-drag orbit + pinch-zoom on top of the azimuth/elevation camera state
+- [ ] Safe expression compiler (ADR-0003) so users can type `z = sin(2x+t)*cos(y)`
 - [ ] Export a frame as PNG / save an animation as Lottie
 - [ ] Touch/pan + pinch-zoom gestures
 - [ ] Depth-based fog / ambient occlusion for more depth cue

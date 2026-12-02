@@ -1,17 +1,13 @@
 /**
- * Controls: preset picker, play/pause, speed, resolution, amplitude, wireframe.
- * Kept dependency-free (RN core + expo-status-bar only).
+ * On-screen controls: formula presets, per-formula parameters, render
+ * options (fill opacity, palette, x-ray, wireframe) and camera
+ * (azimuth/elevation + presets). Core-RN only (ADR-001).
  */
 import React from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-  Switch,
-} from 'react-native';
+import { ScrollView, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { PRESETS, type FormulaParams } from '../formulas';
+import { CAMERA_PRESETS, type Camera } from './isometric';
+import { PALETTES } from './palettes';
 
 interface Props {
   presetId: string;
@@ -23,10 +19,22 @@ interface Props {
   playing: boolean;
   onTogglePlay: () => void;
   wireframe: boolean;
-  onWireframe: (v: boolean) => void;
+  onWireframe: (on: boolean) => void;
+  fillOpacity: number;
+  onFillOpacity: (v: number) => void;
+  paletteKey: string;
+  onPalette: (key: string) => void;
+  xray: boolean;
+  onXray: (on: boolean) => void;
+  camera: Camera;
+  onCamera: (c: Camera) => void;
 }
 
 const RESOLUTIONS = [16, 32, 48, 64, 96];
+
+function SectionLabel({ text }: { text: string }) {
+  return <Text style={styles.sectionLabel}>{text}</Text>;
+}
 
 function Slider({
   label,
@@ -45,147 +53,239 @@ function Slider({
   onChange: (v: number) => void;
   format?: (v: number) => string;
 }) {
-  const clamp = (v: number) => Math.min(max, Math.max(min, v));
+  const nudge = (dir: 1 | -1) => {
+    const next = Math.min(max, Math.max(min, value + dir * step));
+    onChange(Number(next.toFixed(4)));
+  };
   return (
-    <View style={styles.sliderRow}>
-      <Text style={styles.sliderLabel}>{label}</Text>
-      <TouchableOpacity
-        style={styles.mini}
-        onPress={() => onChange(clamp(+(value - step).toFixed(3)))}
-      >
-        <Text style={styles.miniText}>−</Text>
+    <View style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={() => nudge(-1)} style={styles.nudgeBtn}>
+        <Text style={styles.nudgeText}>−</Text>
       </TouchableOpacity>
-      <Text style={styles.sliderValue}>
-        {format ? format(value) : value.toFixed(1)}
-      </Text>
-      <TouchableOpacity
-        style={styles.mini}
-        onPress={() => onChange(clamp(+(value + step).toFixed(3)))}
-      >
-        <Text style={styles.miniText}>+</Text>
+      <Text style={styles.rowValue}>{format ? format(value) : String(value)}</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={() => nudge(1)} style={styles.nudgeBtn}>
+        <Text style={styles.nudgeText}>+</Text>
       </TouchableOpacity>
     </View>
+  );
+}
+
+function Chip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={[styles.chip, active && styles.chipActive]}
+    >
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+    </TouchableOpacity>
   );
 }
 
 export function Controls(props: Props) {
-  const { params, onParams } = props;
+  const {
+    presetId, onPreset, params, onParams, resolution, onResolution,
+    playing, onTogglePlay, wireframe, onWireframe,
+    fillOpacity, onFillOpacity, paletteKey, onPalette,
+    xray, onXray, camera, onCamera,
+  } = props;
+  const active = PRESETS.find((p) => p.id === presetId);
 
   return (
-    <View style={styles.panel}>
-      <Text style={styles.title}>Formula</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <SectionLabel text="Formula" />
+      <View style={styles.chipRow}>
         {PRESETS.map((p) => (
-          <TouchableOpacity
+          <Chip
             key={p.id}
-            style={[styles.chip, p.id === props.presetId && styles.chipActive]}
-            onPress={() => props.onPreset(p.id)}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.chipText, p.id === props.presetId && styles.chipTextActive]}>
-              {p.name}
-            </Text>
-          </TouchableOpacity>
+            label={p.name}
+            active={p.id === presetId}
+            onPress={() => onPreset(p.id)}
+          />
         ))}
-      </ScrollView>
+      </View>
+      {active ? <Text style={styles.hint}>{active.description}</Text> : null}
 
-      <Text style={styles.title}>Animation</Text>
-      <View style={styles.row}>
-        <TouchableOpacity
-          style={[styles.btn, props.playing && styles.btnActive]}
-          onPress={props.onTogglePlay}
-        >
-          <Text style={styles.btnText}>{props.playing ? '⏸ Pause' : '▶ Play'}</Text>
-        </TouchableOpacity>
-        <View style={styles.row}>
-          <TouchableOpacity style={styles.btn} onPress={() => props.onParams({ ...params, speed: Math.max(0.1, +(params.speed - 0.25).toFixed(2)) })}>
-            <Text style={styles.btnText}>Speed −</Text>
-          </TouchableOpacity>
-          <Text style={styles.speedLabel}>{params.speed.toFixed(2)}×</Text>
-          <TouchableOpacity style={styles.btn} onPress={() => props.onParams({ ...params, speed: +(params.speed + 0.25).toFixed(2)}) }>
-            <Text style={styles.btnText}>Speed +</Text>
-          </TouchableOpacity>
+      <View style={styles.group}>
+        <Slider
+          label="Amplitude"
+          value={params.amplitude}
+          min={0.2} max={3} step={0.1}
+          onChange={(v) => onParams({ ...params, amplitude: v })}
+          format={(v) => v.toFixed(1)}
+        />
+        <Slider
+          label="Frequency"
+          value={params.frequency}
+          min={0.5} max={6} step={0.5}
+          onChange={(v) => onParams({ ...params, frequency: v })}
+          format={(v) => v.toFixed(1)}
+        />
+        <Slider
+          label="Speed"
+          value={params.speed}
+          min={0} max={4} step={0.25}
+          onChange={(v) => onParams({ ...params, speed: v })}
+          format={(v) => v.toFixed(2)}
+        />
+      </View>
+
+      <SectionLabel text="Render" />
+      <View style={styles.group}>
+        <Slider
+          label="Fill opacity"
+          value={fillOpacity}
+          min={0} max={1} step={0.05}
+          onChange={onFillOpacity}
+          format={(v) => `${Math.round(v * 100)}%`}
+        />
+        <View style={styles.chipRow}>
+          {Object.entries(PALETTES).map(([key, pal]) => (
+            <Chip
+              key={key}
+              label={pal.name}
+              active={key === paletteKey}
+              onPress={() => onPalette(key)}
+            />
+          ))}
+        </View>
+        <View style={styles.switchRow}>
+          <Text style={styles.switchLabel}>Wireframe</Text>
+          <Switch
+            value={wireframe}
+            onValueChange={onWireframe}
+            accessibilityLabel="Toggle wireframe"
+          />
+        </View>
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabelWrap}>
+            <Text style={styles.switchLabel}>X-ray grid</Text>
+            <Text style={styles.hint}>Draw grid lines through the fills (ignore depth)</Text>
+          </View>
+          <Switch value={xray} onValueChange={onXray} accessibilityLabel="Toggle x-ray grid" />
+        </View>
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabelWrap}>
+            <Text style={styles.switchLabel}>Animate</Text>
+            <Text style={styles.hint}>t advances; wave scrolls</Text>
+          </View>
+          <Switch value={playing} onValueChange={onTogglePlay} accessibilityLabel="Toggle animation" />
         </View>
       </View>
 
-      <Text style={styles.title}>Surface</Text>
-      <View style={styles.row}>
-        <Text style={styles.kLabel}>Resolution</Text>
-        <View style={styles.row}>
+      <SectionLabel text="Camera" />
+      <View style={styles.group}>
+        <View style={styles.chipRow}>
+          {Object.entries(CAMERA_PRESETS).map(([key, p]) => (
+            <Chip
+              key={key}
+              label={p.label}
+              active={
+                camera.azimuth === p.camera.azimuth &&
+                camera.elevation === p.camera.elevation
+              }
+              onPress={() => onCamera(p.camera)}
+            />
+          ))}
+        </View>
+        <Slider
+          label="Azimuth"
+          value={camera.azimuth}
+          min={0} max={360} step={15}
+          onChange={(v) => onCamera({ ...camera, azimuth: v })}
+          format={(v) => `${Math.round(v)}°`}
+        />
+        <Slider
+          label="Elevation"
+          value={camera.elevation}
+          min={0} max={90} step={5}
+          onChange={(v) => onCamera({ ...camera, elevation: v })}
+          format={(v) => `${Math.round(v)}°`}
+        />
+      </View>
+
+      <SectionLabel text="Grid" />
+      <View style={styles.group}>
+        <View style={styles.chipRow}>
           {RESOLUTIONS.map((n) => (
-            <TouchableOpacity
+            <Chip
               key={n}
-              style={[styles.mini, n === props.resolution && styles.miniActive]}
-              onPress={() => props.onResolution(n)}
-            >
-              <Text style={styles.miniText}>{n}</Text>
-            </TouchableOpacity>
+              label={String(n)}
+              active={n === resolution}
+              onPress={() => onResolution(n)}
+            />
           ))}
         </View>
       </View>
-      <Slider label="Amplitude" value={params.amplitude} min={0.2} max={1.5} step={0.1}
-        onChange={(v) => onParams({ ...params, amplitude: v })} />
-      <Slider label="Frequency" value={params.frequency} min={0.5} max={4} step={0.5}
-        onChange={(v) => onParams({ ...params, frequency: v })} />
 
-      <View style={styles.row}>
-        <Text style={styles.kLabel}>Wireframe</Text>
-        <Switch
-          value={props.wireframe}
-          onValueChange={props.onWireframe}
-          trackColor={{ false: '#333a45', true: '#4f8cff' }}
-          thumbColor="#fff"
-        />
-      </View>
-    </View>
+      <Text style={styles.hint}>
+        Render: react-native-svg quads, depth-sorted (ADR-0002).
+        Camera: rigid rotation — azimuth spins around Z, elevation tilts the view (ADR-0006).
+      </Text>
+    </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  panel: {
+const styles = {
+  container: { flex: 1 } as const,
+  content: { padding: 12, gap: 6 } as const,
+  sectionLabel: {
+    fontSize: 12,
+    fontWeight: '600' as const,
+    opacity: 0.55,
+    textTransform: 'uppercase' as const,
+    letterSpacing: 0.8,
+    marginTop: 8,
+  },
+  hint: { fontSize: 12, opacity: 0.6, marginTop: 2 },
+  group: {
     gap: 8,
-    padding: 12,
-    backgroundColor: '#12161d',
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-  },
-  title: {
-    color: '#7d8794',
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginTop: 6,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: '#1c232e',
-    marginRight: 8,
-  },
-  chipActive: { backgroundColor: '#274a7c' },
-  chipText: { color: '#9aa5b1', fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: '#dbe7ff' },
-  btn: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    padding: 10,
     borderRadius: 10,
-    backgroundColor: '#1c232e',
+    backgroundColor: 'rgba(127,127,127,0.10)',
   },
-  btnActive: { backgroundColor: '#274a7c' },
-  btnText: { color: '#dbe7ff', fontSize: 13, fontWeight: '600' },
-  mini: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: '#1c232e' },
-  miniActive: { backgroundColor: '#274a7c' },
-  miniText: { color: '#9aa5b1', fontSize: 12, fontWeight: '600' },
-  kLabel: { color: '#9aa5b1', fontSize: 13, flex: 1 },
-  sliderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  rowLabel: { flex: 1, fontSize: 14 },
+  rowValue: { width: 48, textAlign: 'right' as const, fontSize: 14, fontVariant: ['tabular-nums' as const] },
+  nudgeBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: 'rgba(127,127,127,0.18)',
   },
-  sliderLabel: { color: '#c3ccd6', fontSize: 13 },
-  sliderValue: { color: '#7d8794', fontSize: 13, fontVariant: ['tabular-nums'] },
-  speedLabel: { color: '#c3ccd6', fontSize: 13, minWidth: 44, textAlign: 'center' },
-});
+  nudgeText: { fontSize: 18, lineHeight: 20, fontWeight: '600' as const },
+  chipRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
+  chip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(127,127,127,0.16)',
+  },
+  chipActive: { backgroundColor: 'rgba(40,120,220,0.85)' },
+  chipText: { fontSize: 13 },
+  chipTextActive: { fontWeight: '700' as const },
+  switchRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    gap: 8,
+  },
+  switchLabel: { fontSize: 14 },
+  switchLabelWrap: { flex: 1, gap: 2 },
+};

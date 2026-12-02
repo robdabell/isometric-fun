@@ -1,5 +1,6 @@
 import { sampleSurface } from '../src/plot/sampler';
 import { getPreset } from '../src/formulas';
+import { DEFAULT_CAMERA } from '../src/plot/isometric';
 
 describe('sampleSurface', () => {
   const opts = { n: 10, scale: 10, offset: { x: 0, y: 0 } };
@@ -26,9 +27,10 @@ describe('sampleSurface', () => {
     expect(s.zRange).toEqual([0, 0]);
     const xs = s.points.map((p) => p.x);
     const ys = s.points.map((p) => p.y);
-    // Grid spans x,y ∈ [-1,1] → (x−y) ∈ [-2,2], (x+y) ∈ [-2,2].
-    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(4 * (Math.sqrt(3) / 2) * 10);
-    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(4 * 0.5 * 10);
+    // Grid spans x,y ∈ [-1,1]; under the default 45° azimuth (ADR-006) the
+    // screen-x span is √8 world units (2√2) and screen-y is that × sin(elevation).
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(2 * Math.SQRT2 * 10);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(2 * Math.SQRT2 * Math.sin((DEFAULT_CAMERA.elevation * Math.PI) / 180) * 10);
   });
 
   it('animation changes the surface at different t', () => {

@@ -6,6 +6,7 @@ import { PlotSurface } from './src/plot/PlotSurface';
 import { Controls } from './src/plot/Controls';
 import { sampleSurface } from './src/plot/sampler';
 import { useAnimationClock } from './src/plot/useAnimationClock';
+import { DEFAULT_CAMERA, type Camera } from './src/plot/isometric';
 
 export default function App() {
   const { width, height } = useWindowDimensions();
@@ -18,6 +19,10 @@ export default function App() {
   });
   const [resolution, setResolution] = useState(48);
   const [wireframe, setWireframe] = useState(true);
+  const [fillOpacity, setFillOpacity] = useState(1);
+  const [paletteKey, setPaletteKey] = useState('ocean');
+  const [xray, setXray] = useState(false);
+  const [camera, setCamera] = useState<Camera>(DEFAULT_CAMERA);
   const { t, playing, toggle } = useAnimationClock(1);
 
   const surface = useMemo(() => {
@@ -28,8 +33,9 @@ export default function App() {
       n: resolution,
       scale,
       offset: { x: width / 2, y: height / 2 + 10 },
+      camera,
     });
-  }, [presetId, params, t, resolution, width, height]);
+  }, [presetId, params, t, resolution, width, height, camera]);
 
   const onTogglePlay = useCallback(() => toggle(), [toggle]);
 
@@ -49,7 +55,9 @@ export default function App() {
           width={width}
           height={height - 120}
           wireframe={wireframe}
-          fillOpacity={wireframe ? 0.92 : 1}
+          fillOpacity={fillOpacity}
+          paletteKey={paletteKey}
+          xray={xray}
         />
       </View>
 
@@ -64,6 +72,14 @@ export default function App() {
         onTogglePlay={onTogglePlay}
         wireframe={wireframe}
         onWireframe={setWireframe}
+        fillOpacity={fillOpacity}
+        onFillOpacity={setFillOpacity}
+        paletteKey={paletteKey}
+        onPalette={setPaletteKey}
+        xray={xray}
+        onXray={setXray}
+        camera={camera}
+        onCamera={setCamera}
       />
     </View>
   );

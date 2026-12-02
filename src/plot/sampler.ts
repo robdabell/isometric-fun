@@ -2,7 +2,14 @@
  * Samples a surface fn over an N×N grid and produces depth-sorted quads
  * ready for SVG rendering (ADR-005).
  */
-import { depthKey, project, type Vec2, type Vec3 } from './isometric';
+import {
+  depthKey,
+  DEFAULT_CAMERA,
+  project,
+  type Camera,
+  type Vec2,
+  type Vec3,
+} from './isometric';
 import type { SurfaceFn } from '../formulas';
 
 export interface PlotQuad {
@@ -27,6 +34,8 @@ export interface SamplerOptions {
   n: number;
   scale: number;
   offset: Vec2;
+  /** Orbit camera; defaults to the classic isometric view (ADR-006). */
+  camera?: Camera;
 }
 
 /**
@@ -36,7 +45,7 @@ export interface SamplerOptions {
 export function sampleSurface(
   f: SurfaceFn,
   t: number,
-  { n, scale, offset }: SamplerOptions,
+  { n, scale, offset, camera = DEFAULT_CAMERA }: SamplerOptions,
 ): SampledSurface {
   const step = 2 / n;
   const lattice: Vec3[] = [];
@@ -56,7 +65,7 @@ export function sampleSurface(
   if (!isFinite(minZ)) { minZ = 0; maxZ = 1; }
 
   const projectIdx = (i: number, j: number): Vec2 =>
-    project(lattice[i * (n + 1) + j], scale, offset);
+    project(lattice[i * (n + 1) + j], scale, offset, camera);
 
   const quads: PlotQuad[] = [];
   for (let i = 0; i < n; i++) {
@@ -68,7 +77,7 @@ export function sampleSurface(
       quads.push({
         pts: [projectIdx(i, j), projectIdx(i, j + 1), projectIdx(i + 1, j + 1), projectIdx(i + 1, j)],
         z: (a.z + b.z + c.z + d.z) / 4,
-        depth: (depthKey(a) + depthKey(b) + depthKey(c) + depthKey(d)) / 4,
+        depth: (depthKey(a, camera) + depthKey(b, camera) + depthKey(c, camera) + depthKey(d, camera)) / 4,
       });
     }
   }

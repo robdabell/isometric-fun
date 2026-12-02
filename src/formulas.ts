@@ -22,7 +22,6 @@ export interface FormulaPreset {
   fn: (p: FormulaParams) => SurfaceFn;
 }
 
-const TAU = Math.PI * 2;
 
 export const PRESETS: FormulaPreset[] = [
   {
