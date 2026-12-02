@@ -26,6 +26,9 @@ interface Props {
   onPalette: (key: string) => void;
   xray: boolean;
   onXray: (on: boolean) => void;
+  /** Compare: side-by-side v1 (classic, fixed) vs v2 (live) panels. */
+  compare: boolean;
+  onCompare: (v: boolean) => void;
   camera: Camera;
   onCamera: (c: Camera) => void;
 }
@@ -98,6 +101,7 @@ export function Controls(props: Props) {
     playing, onTogglePlay, wireframe, onWireframe,
     fillOpacity, onFillOpacity, paletteKey, onPalette,
     xray, onXray, camera, onCamera,
+    compare, onCompare,
   } = props;
   const active = PRESETS.find((p) => p.id === presetId);
 
@@ -154,12 +158,12 @@ export function Controls(props: Props) {
           format={(v) => `${Math.round(v * 100)}%`}
         />
         <View style={styles.chipRow}>
-          {Object.entries(PALETTES).map(([key, pal]) => (
+          {PALETTES.map((pal) => (
             <Chip
-              key={key}
+              key={pal.name}
               label={pal.name}
-              active={key === paletteKey}
-              onPress={() => onPalette(key)}
+              active={pal.name === paletteKey}
+              onPress={() => onPalette(pal.name)}
             />
           ))}
         </View>
@@ -177,6 +181,13 @@ export function Controls(props: Props) {
             <Text style={styles.hint}>Draw grid lines through the fills (ignore depth)</Text>
           </View>
           <Switch value={xray} onValueChange={onXray} accessibilityLabel="Toggle x-ray grid" />
+        </View>
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabelWrap}>
+            <Text style={styles.switchLabel}>Compare v1/v2</Text>
+            <Text style={styles.hint}>Left: original look · Right: live controls</Text>
+          </View>
+          <Switch value={compare} onValueChange={onCompare} accessibilityLabel="Toggle compare mode" />
         </View>
         <View style={styles.switchRow}>
           <View style={styles.switchLabelWrap}>

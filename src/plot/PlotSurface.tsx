@@ -2,6 +2,7 @@
  * Renders a sampled surface as depth-sorted SVG quads (ADR-001/005).
  * v2: palette-driven colour (ADR-006) + x-ray mode (fills see-through,
  * unsorted grid lines on top so lines underneath are visible).
+ * `classic` prop: exact v1 shading for compare mode (ADR-0007).
  */
 import React, { useMemo } from 'react';
 import { Svg, Polygon, Polyline } from 'react-native-svg';
@@ -19,9 +20,21 @@ interface Props {
   paletteKey: string;
   /** X-ray: dim fills, draw the full grid on top regardless of depth. */
   xray: boolean;
+  /** Force the original v1 shading (compare mode, ADR-0007). */
+  classic?: boolean;
 }
 
-export function PlotSurface({ surface, width, height, wireframe, fillOpacity, paletteKey, xray }: Props) {
+// Exact v1 height-based shading (pre-ADR-0006).
+function colorForClassic(normZ: number): { fill: string; stroke: string } {
+  const hue = 210 + (normZ - 0.5) * 90;
+  const light = 28 + normZ * 34;
+  return {
+    fill: `hsl(${hue.toFixed(0)}, 85%, ${light.toFixed(0)}%)`,
+    stroke: `hsl(${hue.toFixed(0)}, 70%, ${Math.max(12, light - 18).toFixed(0)}%)`,
+  };
+}
+
+export function PlotSurface({ surface, width, height, wireframe, fillOpacity, paletteKey, xray, classic }: Props) {
   const palette: Palette = PALETTES.find((p) => p.name === paletteKey) ?? PALETTES[0];
   const { zRange } = surface;
   const [minZ, maxZ] = zRange;
@@ -33,7 +46,7 @@ export function PlotSurface({ surface, width, height, wireframe, fillOpacity, pa
     () =>
       surface.quads.map((q) => {
         const nz = (q.z - minZ) / span;
-        const { fill, stroke } = colorFor(nz, palette);
+        const { fill, stroke } = classic ? colorForClassic(nz) : colorFor(nz, palette);
         const points = q.pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
         return (
           <Polygon
@@ -47,7 +60,7 @@ export function PlotSurface({ surface, width, height, wireframe, fillOpacity, pa
           />
         );
       }),
-    [surface, minZ, span, wireframe, fillOpacity, palette, xray],
+    [surface, minZ, span, wireframe, fillOpacity, palette, xray, classic],
   );
 
   // Pass 2 — x-ray grid: row & column polylines from the lattice, drawn on

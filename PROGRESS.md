@@ -7,7 +7,7 @@
 > **Stats to capture per task:** model, parent/child agent id, tokens in/out, cache hit,
 > wall-clock duration, tool calls, outcome.
 
-## Status: 🟢 v2 COMPLETE — fill options, x-ray mode, dynamic camera
+## Status: 🟢 v2 + COMPARE MODE COMPLETE — v1/v2 side-by-side, palette-chip fix
 
 > **v2 request (2026-11-26):** (1) fill options — transparency + colour ranges/palettes,
 > (2) option to ignore z-order and show lines underneath (x-ray grid), (3) change the
@@ -21,6 +21,24 @@
 2. Run: `npm install && npx expo start --web --port 8099` → open http://localhost:8099.
 3. Test: `npx jest` · Type-check: `npx tsc --noEmit` · Lint: `npx expo lint`.
 4. Commit + push to `origin` → `https://github.com/robdabell/isometric-fun.git`.
+
+## v2.5 — Compare mode (all done ✅)
+
+User preferred the original v1 look; wanted old + new side by side to pick features.
+
+- [x] `App.tsx` — `compare` boolean state; `panelW = width/2` when comparing; dual `stage`
+      panels (left "v1 · original" / right "v2 · live"); left rendered with `classic` +
+      fixed `DEFAULT_CAMERA`; right uses live camera/palette/fill. One shared clock + state.
+      Default palette key corrected `'ocean'` → `'Ocean'` (name, not slug).
+- [x] `src/plot/PlotSurface.tsx` — optional `classic?: boolean` prop; `colorForClassic`
+      = exact v1 hue/sat/light formula (verified against commit `be6e3a8`); `classic`
+      selects classic vs palette colour in the quads memo (deps: `classic`, `palette`).
+      v2 path unchanged when `classic` is falsy.
+- [x] `src/plot/Controls.tsx` — added `compare`/`onCompare` props + Compare switch row;
+      **fixed palette chips** to map `PALETTES` by `pal.name` (was `Object.entries` indices
+      → active-state + selection never matched `getPalette`).
+- [x] ADR-0007 — compare mode (left v1-locked classic + fixed camera, right live v2).
+- [x] `npx jest` 13/13 · `tsc --noEmit` clean · `expo lint` clean · commit + push → **`8264ff4`** on `main`.
 
 ## v2 work (all done ✅)
 
