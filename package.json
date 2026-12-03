@@ -29,6 +29,9 @@
     "lint": "expo lint"
   },
   "private": true,
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  },
   "jest": {
     "preset": "jest-expo"
   }

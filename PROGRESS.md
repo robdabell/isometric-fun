@@ -40,6 +40,20 @@ User preferred the original v1 look; wanted old + new side by side to pick featu
 - [x] ADR-0007 — compare mode (left v1-locked classic + fixed camera, right live v2).
 - [x] `npx jest` 13/13 · `tsc --noEmit` clean · `expo lint` clean · commit + push → **`05e7823`** on `main`.
 
+## v2.6 — Dependabot remediation (critical fixed, mediums documented ✅)
+
+- [x] **Fixed (critical):** `cross-spawn` → 7.1.2 via npm `overrides` in `package.json`
+      (advisory GHSA-ghv9-86vm-4v8m, command injection; 7.0.6 was the vulnerable version).
+      Clean `rm -rf node_modules && npm install` → `npm ls cross-spawn` shows 7.1.2 deduped,
+      lockfile valid. Validated: jest 13/13, `tsc --noEmit` clean, `expo lint` clean.
+- [x] **Deferred + documented (4 medium alerts):** `minimatch@9.0.9`, `glob@10.5.0`,
+      `glob@13.0.7` are pinned transitive deps of the `jest-expo 58` / `jest 30.5.2`
+      toolchain — `test-exclude@7.0.2` declares `glob ^10.5.0`, and `@jest/reporters`,
+      `jest-config`, `jest-runtime` declare `glob ^13.0.6`. Forcing `glob ^14` via nested
+      overrides leaves the lockfile in an `npm ls`-invalid state (parent range conflict),
+      trading a dev-only advisory for a broken dependency tree. They clear when the
+      `jest-expo`/`jest` toolchain itself bumps; tracked here rather than silently ignored.
+
 ## v2 work (all done ✅)
 
 - [x] `src/plot/isometric.ts` — `Camera {azimuth, elevation}` (degrees); orthographic orbit
