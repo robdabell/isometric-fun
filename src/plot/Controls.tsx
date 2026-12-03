@@ -26,9 +26,12 @@ interface Props {
   onPalette: (key: string) => void;
   xray: boolean;
   onXray: (on: boolean) => void;
-  /** Compare: side-by-side v1 (classic, fixed) vs v2 (live) panels. */
-  compare: boolean;
-  onCompare: (v: boolean) => void;
+  /**
+   * URL version (ADR-0008). `true` for `/v2` — render the full v2 controls
+   * (fill, palette, x-ray, camera, grid). `false` for `/` — the original v1
+   * look, so only the formula / params / animate sections are shown.
+   */
+  isV2: boolean;
   camera: Camera;
   onCamera: (c: Camera) => void;
 }
@@ -101,7 +104,7 @@ export function Controls(props: Props) {
     playing, onTogglePlay, wireframe, onWireframe,
     fillOpacity, onFillOpacity, paletteKey, onPalette,
     xray, onXray, camera, onCamera,
-    compare, onCompare,
+    isV2,
   } = props;
   const active = PRESETS.find((p) => p.id === presetId);
 
@@ -148,47 +151,8 @@ export function Controls(props: Props) {
         />
       </View>
 
-      <SectionLabel text="Render" />
+      <SectionLabel text="Animate" />
       <View style={styles.group}>
-        <Slider
-          label="Fill opacity"
-          value={fillOpacity}
-          min={0} max={1} step={0.05}
-          onChange={onFillOpacity}
-          format={(v) => `${Math.round(v * 100)}%`}
-        />
-        <View style={styles.chipRow}>
-          {PALETTES.map((pal) => (
-            <Chip
-              key={pal.name}
-              label={pal.name}
-              active={pal.name === paletteKey}
-              onPress={() => onPalette(pal.name)}
-            />
-          ))}
-        </View>
-        <View style={styles.switchRow}>
-          <Text style={styles.switchLabel}>Wireframe</Text>
-          <Switch
-            value={wireframe}
-            onValueChange={onWireframe}
-            accessibilityLabel="Toggle wireframe"
-          />
-        </View>
-        <View style={styles.switchRow}>
-          <View style={styles.switchLabelWrap}>
-            <Text style={styles.switchLabel}>X-ray grid</Text>
-            <Text style={styles.hint}>Draw grid lines through the fills (ignore depth)</Text>
-          </View>
-          <Switch value={xray} onValueChange={onXray} accessibilityLabel="Toggle x-ray grid" />
-        </View>
-        <View style={styles.switchRow}>
-          <View style={styles.switchLabelWrap}>
-            <Text style={styles.switchLabel}>Compare v1/v2</Text>
-            <Text style={styles.hint}>Left: original look · Right: live controls</Text>
-          </View>
-          <Switch value={compare} onValueChange={onCompare} accessibilityLabel="Toggle compare mode" />
-        </View>
         <View style={styles.switchRow}>
           <View style={styles.switchLabelWrap}>
             <Text style={styles.switchLabel}>Animate</Text>
@@ -198,36 +162,76 @@ export function Controls(props: Props) {
         </View>
       </View>
 
-      <SectionLabel text="Camera" />
-      <View style={styles.group}>
-        <View style={styles.chipRow}>
-          {Object.entries(CAMERA_PRESETS).map(([key, p]) => (
-            <Chip
-              key={key}
-              label={p.label}
-              active={
-                camera.azimuth === p.camera.azimuth &&
-                camera.elevation === p.camera.elevation
-              }
-              onPress={() => onCamera(p.camera)}
+      {isV2 ? (
+        <>
+          <SectionLabel text="Render" />
+          <View style={styles.group}>
+            <Slider
+              label="Fill opacity"
+              value={fillOpacity}
+              min={0} max={1} step={0.05}
+              onChange={onFillOpacity}
+              format={(v) => `${Math.round(v * 100)}%`}
             />
-          ))}
-        </View>
-        <Slider
-          label="Azimuth"
-          value={camera.azimuth}
-          min={0} max={360} step={15}
-          onChange={(v) => onCamera({ ...camera, azimuth: v })}
-          format={(v) => `${Math.round(v)}°`}
-        />
-        <Slider
-          label="Elevation"
-          value={camera.elevation}
-          min={0} max={90} step={5}
-          onChange={(v) => onCamera({ ...camera, elevation: v })}
-          format={(v) => `${Math.round(v)}°`}
-        />
-      </View>
+            <View style={styles.chipRow}>
+              {PALETTES.map((pal) => (
+                <Chip
+                  key={pal.name}
+                  label={pal.name}
+                  active={pal.name === paletteKey}
+                  onPress={() => onPalette(pal.name)}
+                />
+              ))}
+            </View>
+            <View style={styles.switchRow}>
+              <Text style={styles.switchLabel}>Wireframe</Text>
+              <Switch
+                value={wireframe}
+                onValueChange={onWireframe}
+                accessibilityLabel="Toggle wireframe"
+              />
+            </View>
+            <View style={styles.switchRow}>
+              <View style={styles.switchLabelWrap}>
+                <Text style={styles.switchLabel}>X-ray grid</Text>
+                <Text style={styles.hint}>Draw grid lines through the fills (ignore depth)</Text>
+              </View>
+              <Switch value={xray} onValueChange={onXray} accessibilityLabel="Toggle x-ray grid" />
+            </View>
+          </View>
+
+          <SectionLabel text="Camera" />
+          <View style={styles.group}>
+            <View style={styles.chipRow}>
+              {Object.entries(CAMERA_PRESETS).map(([key, p]) => (
+                <Chip
+                  key={key}
+                  label={p.label}
+                  active={
+                    camera.azimuth === p.camera.azimuth &&
+                    camera.elevation === p.camera.elevation
+                  }
+                  onPress={() => onCamera(p.camera)}
+                />
+              ))}
+            </View>
+            <Slider
+              label="Azimuth"
+              value={camera.azimuth}
+              min={0} max={360} step={15}
+              onChange={(v) => onCamera({ ...camera, azimuth: v })}
+              format={(v) => `${Math.round(v)}°`}
+            />
+            <Slider
+              label="Elevation"
+              value={camera.elevation}
+              min={0} max={90} step={5}
+              onChange={(v) => onCamera({ ...camera, elevation: v })}
+              format={(v) => `${Math.round(v)}°`}
+            />
+          </View>
+        </>
+      ) : null}
 
       <SectionLabel text="Grid" />
       <View style={styles.group}>

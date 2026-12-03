@@ -7,7 +7,7 @@
 > **Stats to capture per task:** model, parent/child agent id, tokens in/out, cache hit,
 > wall-clock duration, tool calls, outcome.
 
-## Status: 🟢 v2 + COMPARE MODE COMPLETE — v1/v2 side-by-side, palette-chip fix
+## Status: 🟢 v2 + URL VERSIONING COMPLETE — v1 (original) and v2 (extended) on separate URLs
 
 > **v2 request (2026-11-26):** (1) fill options — transparency + colour ranges/palettes,
 > (2) option to ignore z-order and show lines underneath (x-ray grid), (3) change the
@@ -18,7 +18,10 @@
 ## How to resume (v2 done — starting v3 or fixes)
 
 1. Read this file top-to-bottom. v1 + v2 are complete and green.
-2. Run: `npm install && npx expo start --web --port 8099` → open http://localhost:8099.
+2. Run: `npm install && npx expo start --web --port 8099`:
+   - **http://localhost:8099/** → v1 (original: classic shading, fixed camera, minimal controls)
+   - **http://localhost:8099/v2** → v2 (extended: fill opacity, palettes, x-ray, dynamic camera)
+   - Header badge toggles between the two (full page reload).
 3. Test: `npx jest` · Type-check: `npx tsc --noEmit` · Lint: `npx expo lint`.
 4. Commit + push to `origin` → `https://github.com/robdabell/isometric-fun.git`.
 
@@ -53,6 +56,30 @@ User preferred the original v1 look; wanted old + new side by side to pick featu
       overrides leaves the lockfile in an `npm ls`-invalid state (parent range conflict),
       trading a dev-only advisory for a broken dependency tree. They clear when the
       `jest-expo`/`jest` toolchain itself bumps; tracked here rather than silently ignored.
+
+## v2.7 — URL versioning: v1 and v2 on different URLs (all done ✅)
+
+User: "I wanted the original version back… can we have old and new on different URLs".
+Compare mode (v2.5) forced both looks into one view with one set of controls — the
+user wanted stable per-version addresses instead. No router installed; `expo start`
+does SPA fallback (every path → 200), so the path is read client-side at mount.
+
+- [x] `App.tsx` — `detectVersion()` (web-guarded, matches `/v2$/` → `'v2'`, else
+      `'v1'`) via `useState`; `isV2` drives a **single** surface:
+      `camera: isV2 ? camera : DEFAULT_CAMERA`, `classic: !isV2`,
+      `xray: isV2 ? xray : false`, `fillOpacity: isV2 ? fillOpacity : 1`.
+      `navigateToVersion()` sets `window.location.href` (full reload; path and
+      rendered version can't drift). Header badge links to the *other* version.
+      Replaced the compare-mode dual-panel code entirely.
+- [x] `src/plot/Controls.tsx` — `isV2: boolean` prop (replaces `compare`/`onCompare`);
+      Render + Camera sections only when `isV2`; preset/animate/resolution/params
+      always visible. Compare switch removed.
+- [x] `src/plot/PlotSurface.tsx` — unchanged; reuses the v2.5 `classic?: boolean` prop.
+- [x] ADR-0008 — URL-based versioning (supersedes the ADR-0007 compare mechanism;
+      keeps the classic rendering mode).
+- [x] Validated: `npx tsc --noEmit` clean · `npx jest` 13/13 · `npx expo lint` clean ·
+      `curl` 200 on `/`, `/v1`, `/v2` · Metro web bundle compiles
+      (`navigateToVersion` + `isometric·fun` present in bundle).
 
 ## v2 work (all done ✅)
 
