@@ -27,6 +27,8 @@ export interface SampledSurface {
   quads: PlotQuad[];
   /** All projected grid points (i from 0..n, j from 0..n) for wireframe. */
   points: Vec2[];
+  /** Height of each lattice point, same index order as `points` — for dot shading. */
+  pointZs: number[];
   n: number;
   /** [minZ, maxZ] of the surface — for shading normalization. */
   zRange: [number, number];
@@ -93,11 +95,14 @@ export function sampleSurface(
   quads.sort((q1, q2) => q1.depth - q2.depth);
 
   const points: Vec2[] = new Array((n + 1) * (n + 1));
+  const pointZs: number[] = new Array((n + 1) * (n + 1));
   for (let i = 0; i <= n; i++) {
     for (let j = 0; j <= n; j++) {
-      points[i * (n + 1) + j] = projectIdx(i, j);
+      const k = i * (n + 1) + j;
+      points[k] = projectIdx(i, j);
+      pointZs[k] = lattice[k].z;
     }
   }
 
-  return { quads, points, n, zRange: [minZ, maxZ] };
+  return { quads, points, pointZs, n, zRange: [minZ, maxZ] };
 }

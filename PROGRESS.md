@@ -197,3 +197,20 @@ ORDER BY id;
 
 `/v2` is untouched (camera, fill, palettes, x-ray, dynamic camera).
 `npx tsc --noEmit` clean; `npx jest` 3 suites / 13 tests pass.
+
+## 2026-12-04 — Points mode: switch to show just the animated dots (ADR-0009)
+
+User: "can we have a switch to show just the point dots moving also".
+
+- `sampler.ts` — `SampledSurface` now also returns `pointZs: number[]` (same
+  loop/index order as `points`), so dots can be height-normalized against `zRange`.
+- `PlotSurface.tsx` — new `points?: boolean` prop: when on, renders only
+  `<Circle>` dots at the projected lattice vertices, height-colored with the same
+  classic/palette logic; quads and x-ray grid are dropped. Dots animate because the
+  surface is resampled every frame. Zero cost when off.
+- `ControlsV1.tsx` / `Controls.tsx` — "Points" switch added to both control sets;
+  shared `points` state in `App.tsx`, so `/` and `/v2` behave identically.
+- ADR-0009 recorded.
+
+`npx tsc --noEmit` clean; `npx jest` 13/13 pass; server 200 on `/` and `/v2`;
+Metro bundle contains the new `pointZs`/`Toggle points mode` symbols.

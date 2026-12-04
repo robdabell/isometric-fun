@@ -24,6 +24,8 @@ interface Props {
   onTogglePlay: () => void;
   wireframe: boolean;
   onWireframe: (v: boolean) => void;
+  points: boolean;
+  onPoints: (v: boolean) => void;
 }
 
 const RESOLUTIONS = [16, 32, 48, 64, 96];
@@ -133,6 +135,15 @@ export function ControlsV1(props: Props) {
         <Switch
           value={props.wireframe}
           onValueChange={props.onWireframe}
+          trackColor={{ false: '#333a45', true: '#4f8cff' }}
+          thumbColor="#fff"
+        />
+      </View>
+      <View style={styles.row}>
+        <Text style={styles.kLabel}>Points</Text>
+        <Switch
+          value={props.points}
+          onValueChange={props.onPoints}
           trackColor={{ false: '#333a45', true: '#4f8cff' }}
           thumbColor="#fff"
         />

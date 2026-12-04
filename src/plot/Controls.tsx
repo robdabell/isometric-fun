@@ -20,6 +20,8 @@ interface Props {
   onTogglePlay: () => void;
   wireframe: boolean;
   onWireframe: (on: boolean) => void;
+  points: boolean;
+  onPoints: (on: boolean) => void;
   fillOpacity: number;
   onFillOpacity: (v: number) => void;
   paletteKey: string;
@@ -101,7 +103,7 @@ function Chip({
 export function Controls(props: Props) {
   const {
     presetId, onPreset, params, onParams, resolution, onResolution,
-    playing, onTogglePlay, wireframe, onWireframe,
+    playing, onTogglePlay, wireframe, onWireframe, points, onPoints,
     fillOpacity, onFillOpacity, paletteKey, onPalette,
     xray, onXray, camera, onCamera,
     isV2,
@@ -189,6 +191,14 @@ export function Controls(props: Props) {
                 value={wireframe}
                 onValueChange={onWireframe}
                 accessibilityLabel="Toggle wireframe"
+              />
+            </View>
+            <View style={styles.switchRow}>
+              <Text style={styles.switchLabel}>Points</Text>
+              <Switch
+                value={points}
+                onValueChange={onPoints}
+                accessibilityLabel="Toggle points mode"
               />
             </View>
             <View style={styles.switchRow}>

@@ -37,6 +37,7 @@ export default function App() {
   });
   const [resolution, setResolution] = useState(48);
   const [wireframe, setWireframe] = useState(true);
+  const [points, setPoints] = useState(false);
   const [fillOpacity, setFillOpacity] = useState(1);
   const [paletteKey, setPaletteKey] = useState('Ocean');
   const [xray, setXray] = useState(false);
@@ -94,6 +95,7 @@ export default function App() {
               width={width}
               height={stageH}
               wireframe={wireframe}
+              points={points}
               fillOpacity={fillOpacity}
               paletteKey={paletteKey}
               xray={xray}
@@ -109,6 +111,7 @@ export default function App() {
             width={width}
             height={stageH}
             wireframe={wireframe}
+            points={points}
             fillOpacity={wireframe ? 0.92 : 1}
             classic
           />
@@ -127,6 +130,8 @@ export default function App() {
           onTogglePlay={onTogglePlay}
           wireframe={wireframe}
           onWireframe={setWireframe}
+          points={points}
+          onPoints={setPoints}
           fillOpacity={fillOpacity}
           onFillOpacity={setFillOpacity}
           paletteKey={paletteKey}
@@ -149,6 +154,8 @@ export default function App() {
           onTogglePlay={onTogglePlay}
           wireframe={wireframe}
           onWireframe={setWireframe}
+          points={points}
+          onPoints={setPoints}
         />
       )}
     </View>
