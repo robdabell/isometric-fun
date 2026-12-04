@@ -25,10 +25,11 @@ Constraints:
 
 **Two stable URLs**, driven by the browser path, with **no router dependency**:
 
-- **`/`** → **v1 (original)**: classic shading, fixed `DEFAULT_CAMERA`
-  (45° / 35.26°), opaque quads, wireframe on. Controls limited to the v1 set
-  (preset, animate, resolution, formula params). This is the default the user
-  prefers.
+- **`/`** → **v1 (original)**: a *faithful* restoration of commit `be6e3a8` —
+  classic shading, the original dimetric projection (`projectV1`/`depthKeyV1`:
+  fixed 2:1, `scale = 0.30`), `fillOpacity = wireframe ? 0.92 : 1`, and the
+  original `ControlsV1` (preset, animate, resolution, formula params,
+  wireframe switch). This is the look the user prefers.
 - **`/v2`** → **v2 (extended)**: everything in ADR-0006 (fill opacity,
   palettes, x-ray grid, dynamic azimuth/elevation camera) plus the classic
   look still reachable via the `classic` prop.
@@ -40,13 +41,22 @@ Mechanism (`App.tsx`):
 - `isV2` is a plain `useState` value, not router state; `navigateToVersion()`
   navigates by setting `window.location.href` (a full reload), so the path and
   the rendered version can never drift apart.
-- The stage renders **one** surface: `camera: isV2 ? camera : DEFAULT_CAMERA`,
-  `classic: !isV2`, `xray: isV2 ? xray : false`, `fillOpacity: isV2 ? fillOpacity : 1`.
-- A single header badge links to the *other* version (`/v1` → `/`, `/v2` → `/v2`).
+- The stage renders **one** surface per branch:
+  - **v1 branch**: `projection: 'v1'` (original `projectV1`/`depthKeyV1`,
+    `scale 0.30`, `classic` shading, `fillOpacity: wireframe ? 0.92 : 1`),
+    wrapped directly in `styles.stage` (no `panel`), with `<ControlsV1 />`.
+  - **v2 branch**: `projection: 'camera'`, the full `Controls` (Render + Camera
+    sections), wrapped in `styles.panel`, `fillOpacity`/`paletteKey`/`xray`
+    live.
+- A single header badge links to the *other* version (`/` → `/v2`, `/v2` → `/`).
 
-`Controls.tsx` takes an `isV2` boolean (replacing the ADR-0007 `compare`/`onCompare`
-props): the **Render** and **Camera** sections render only when `isV2`; the
-preset/animate/resolution/params sections always render.
+`ControlsV1.tsx` is the original v1 control set (restored verbatim from
+`be6e3a8`, renamed to avoid colliding with `Controls`). `Controls.tsx` (v2)
+keeps its `isV2`-gated Render/Camera sections.
+
+`sampler.ts` gained a `projection?: 'v1' | 'camera'` option (default `'camera'`,
+so existing tests are unaffected): it branches `project` vs `projectV1` and
+`depthKey` vs `depthKeyV1`.
 
 ## Why this over compare mode
 

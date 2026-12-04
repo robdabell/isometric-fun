@@ -16,10 +16,10 @@ interface Props {
   wireframe: boolean;
   /** 0..1 — fill opacity of the quads. */
   fillOpacity: number;
-  /** Palette key from PALETTES (ADR-006). */
-  paletteKey: string;
+  /** Palette key from PALETTES (ADR-006). Optional — v1 path uses classic shading. */
+  paletteKey?: string;
   /** X-ray: dim fills, draw the full grid on top regardless of depth. */
-  xray: boolean;
+  xray?: boolean;
   /** Force the original v1 shading (compare mode, ADR-0007). */
   classic?: boolean;
 }

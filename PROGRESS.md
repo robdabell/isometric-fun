@@ -177,3 +177,23 @@ ORDER BY id;
   so we scaffolded in `/tmp` with the valid name and moved the files in.
 - Studio LLM runs **one request at a time** — keep agent calls serial, don't fan out parallel
   sub-agent tasks that would queue behind each other.
+
+## 2026-07-15 — Faithful v1 restoration at `/` (ADR-0008 update)
+
+`/` was still using the v2 camera-based projection, the v2 `Controls`, and a
+`styles.panel` wrapper — i.e. it looked like v2, not the original. Fixed:
+
+- `isometric.ts` — added `projectV1`/`depthKeyV1` (exact original dimetric
+  2:1 math from `be6e3a8`) alongside the camera-based `project`/`depthKey`.
+- `sampler.ts` — new `projection?: 'v1' | 'camera'` option (default `'camera'`,
+  existing tests untouched); branches `project`/`depthKey` accordingly.
+- `ControlsV1.tsx` (new) — original v1 control set restored verbatim
+  (preset, animate, resolution, formula params, wireframe switch).
+- `App.tsx` — split the stage into explicit `isV2 ? … : …` branches:
+  - **v1**: `projection 'v1'`, `scale 0.30`, `classic` shading,
+    `fillOpacity: wireframe ? 0.92 : 1`, no `panel`, `<ControlsV1 />`.
+  - **v2**: unchanged — camera projection, `panel`, full `Controls`.
+- ADR-0008 updated to record the faithful-restoration requirement.
+
+`/v2` is untouched (camera, fill, palettes, x-ray, dynamic camera).
+`npx tsc --noEmit` clean; `npx jest` 3 suites / 13 tests pass.

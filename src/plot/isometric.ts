@@ -105,3 +105,27 @@ export function rotateAroundZ(p: Point3D, angle: number): Point3D {
     z: p.z,
   };
 }
+
+// ---------------------------------------------------------------------------
+// v1 dimetric projection — the exact original math from be6e3a8 (pre-ADR-0006).
+// 2:1 isometric: x' = (x − y)·cos30, y' = (x + y)·sin30 − z. The `/` route
+// samples with this so it stays the faithful original; `/v2` uses the camera.
+// ---------------------------------------------------------------------------
+
+const COS30 = Math.sqrt(3) / 2;
+const SIN30 = 0.5;
+
+export function projectV1(
+  p: Point3D,
+  scale = 1,
+  offset: Vec2 = { x: 0, y: 0 },
+): Vec2 {
+  return {
+    x: offset.x + (p.x - p.y) * COS30 * scale,
+    y: offset.y + (p.x + p.y) * SIN30 * scale - p.z * scale,
+  };
+}
+
+export function depthKeyV1(p: Point3D): number {
+  return p.x + p.y + p.z * 0.0001;
+}

@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { getPreset, type FormulaParams } from './src/formulas';
 import { PlotSurface } from './src/plot/PlotSurface';
 import { Controls } from './src/plot/Controls';
+import { ControlsV1 } from './src/plot/ControlsV1';
 import { sampleSurface } from './src/plot/sampler';
 import { useAnimationClock } from './src/plot/useAnimationClock';
 import { DEFAULT_CAMERA, type Camera } from './src/plot/isometric';
@@ -46,7 +47,8 @@ export default function App() {
 
   const preset = useMemo(() => getPreset(presetId), [presetId]);
 
-  // Single full-stage panel. v1 is locked to the classic look; v2 uses live state.
+  // v1 is the faithful original (dimetric projection, classic shading);
+  // v2 uses the camera-based projection and extended controls.
   const stageH = height - 120;
   const surface = useMemo(() => {
     const fn = preset.fn(params);
@@ -57,6 +59,7 @@ export default function App() {
       scale,
       offset: { x: width / 2, y: height / 2 + 10 },
       camera: isV2 ? camera : DEFAULT_CAMERA,
+      projection: isV2 ? 'camera' : 'v1',
     });
   }, [preset, params, t, resolution, width, height, camera, isV2]);
 
@@ -82,42 +85,72 @@ export default function App() {
         </Text>
       </View>
 
-      <View style={styles.stage}>
-        <View style={styles.panel}>
+      {isV2 ? (
+        // v2: full-bleed panel with the extended feature set.
+        <View style={styles.stage}>
+          <View style={styles.panel}>
+            <PlotSurface
+              surface={surface}
+              width={width}
+              height={stageH}
+              wireframe={wireframe}
+              fillOpacity={fillOpacity}
+              paletteKey={paletteKey}
+              xray={xray}
+            />
+          </View>
+        </View>
+      ) : (
+        // v1: the faithful original — classic shading, dimetric projection,
+        // original controls, no panel wrapper (matches be6e3a8).
+        <View style={styles.stage}>
           <PlotSurface
             surface={surface}
             width={width}
             height={stageH}
-            wireframe={isV2 ? wireframe : true}
-            fillOpacity={isV2 ? fillOpacity : 1}
-            paletteKey={paletteKey}
-            xray={isV2 ? xray : false}
-            classic={!isV2}
+            wireframe={wireframe}
+            fillOpacity={wireframe ? 0.92 : 1}
+            classic
           />
         </View>
-      </View>
+      )}
 
-      <Controls
-        presetId={presetId}
-        onPreset={setPresetId}
-        params={params}
-        onParams={setParams}
-        resolution={resolution}
-        onResolution={setResolution}
-        playing={playing}
-        onTogglePlay={onTogglePlay}
-        wireframe={wireframe}
-        onWireframe={setWireframe}
-        fillOpacity={fillOpacity}
-        onFillOpacity={setFillOpacity}
-        paletteKey={paletteKey}
-        onPalette={setPaletteKey}
-        xray={xray}
-        onXray={setXray}
-        camera={camera}
-        onCamera={setCamera}
-        isV2={isV2}
-      />
+      {isV2 ? (
+        <Controls
+          presetId={presetId}
+          onPreset={setPresetId}
+          params={params}
+          onParams={setParams}
+          resolution={resolution}
+          onResolution={setResolution}
+          playing={playing}
+          onTogglePlay={onTogglePlay}
+          wireframe={wireframe}
+          onWireframe={setWireframe}
+          fillOpacity={fillOpacity}
+          onFillOpacity={setFillOpacity}
+          paletteKey={paletteKey}
+          onPalette={setPaletteKey}
+          xray={xray}
+          onXray={setXray}
+          camera={camera}
+          onCamera={setCamera}
+          isV2={isV2}
+        />
+      ) : (
+        <ControlsV1
+          presetId={presetId}
+          onPreset={setPresetId}
+          params={params}
+          onParams={setParams}
+          resolution={resolution}
+          onResolution={setResolution}
+          playing={playing}
+          onTogglePlay={onTogglePlay}
+          wireframe={wireframe}
+          onWireframe={setWireframe}
+        />
+      )}
     </View>
   );
 }

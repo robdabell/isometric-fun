@@ -4,8 +4,10 @@
  */
 import {
   depthKey,
+  depthKeyV1,
   DEFAULT_CAMERA,
   project,
+  projectV1,
   type Camera,
   type Vec2,
   type Vec3,
@@ -36,6 +38,8 @@ export interface SamplerOptions {
   offset: Vec2;
   /** Orbit camera; defaults to the classic isometric view (ADR-006). */
   camera?: Camera;
+  /** 'v1' = original dimetric (be6e3a8) · 'camera' = ADR-0006 orbit camera. */
+  projection?: 'v1' | 'camera';
 }
 
 /**
@@ -45,7 +49,7 @@ export interface SamplerOptions {
 export function sampleSurface(
   f: SurfaceFn,
   t: number,
-  { n, scale, offset, camera = DEFAULT_CAMERA }: SamplerOptions,
+  { n, scale, offset, camera = DEFAULT_CAMERA, projection = 'camera' }: SamplerOptions,
 ): SampledSurface {
   const step = 2 / n;
   const lattice: Vec3[] = [];
@@ -65,7 +69,9 @@ export function sampleSurface(
   if (!isFinite(minZ)) { minZ = 0; maxZ = 1; }
 
   const projectIdx = (i: number, j: number): Vec2 =>
-    project(lattice[i * (n + 1) + j], scale, offset, camera);
+    projection === 'v1'
+      ? projectV1(lattice[i * (n + 1) + j], scale, offset)
+      : project(lattice[i * (n + 1) + j], scale, offset, camera);
 
   const quads: PlotQuad[] = [];
   for (let i = 0; i < n; i++) {
@@ -77,7 +83,10 @@ export function sampleSurface(
       quads.push({
         pts: [projectIdx(i, j), projectIdx(i, j + 1), projectIdx(i + 1, j + 1), projectIdx(i + 1, j)],
         z: (a.z + b.z + c.z + d.z) / 4,
-        depth: (depthKey(a, camera) + depthKey(b, camera) + depthKey(c, camera) + depthKey(d, camera)) / 4,
+        depth:
+          projection === 'v1'
+            ? (depthKeyV1(a) + depthKeyV1(b) + depthKeyV1(c) + depthKeyV1(d)) / 4
+            : (depthKey(a, camera) + depthKey(b, camera) + depthKey(c, camera) + depthKey(d, camera)) / 4,
       });
     }
   }
